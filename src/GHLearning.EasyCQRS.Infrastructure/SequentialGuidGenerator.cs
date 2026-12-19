@@ -11,7 +11,7 @@ internal sealed class SequentialGuidGenerator : ISequentialGuidGenerator
 		await _locker.WaitAsync(cancellationToken).ConfigureAwait(false);
 		try
 		{
-			return SequentialGuid.SequentialGuidGenerator.Instance.NewGuid();
+			return SequentialGuid.GuidV7.NewGuid();
 		}
 		finally
 		{
