@@ -1,63 +1,76 @@
-# GHLearning-EasyCQRS
-[![.NET](https://github.com/gordon-hung/GHLearning-EasyCQRS/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/GHLearning-EasyCQRS/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/GHLearning-EasyCQRS) [![codecov](https://codecov.io/gh/gordon-hung/GHLearning-EasyCQRS/graph/badge.svg?token=7GU2vKU1sT)](https://codecov.io/gh/gordon-hung/GHLearning-EasyCQRS)
-## CQRS 架構概述
+# ghlearning-easycqrs
 
-這個專案採用 CQRS 模式將讀取（Query）和寫入（Command）操作分離，提供清晰的職責劃分和更好的可維護性。
+[![.NET](https://github.com/gordon-hung/ghlearning-easycqrs/actions/workflows/dotnet.yml/badge.svg)](https://github.com/gordon-hung/ghlearning-easycqrs/actions/workflows/dotnet.yml) [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/gordon-hung/ghlearning-easycqrs) [![codecov](https://codecov.io/gh/gordon-hung/ghlearning-easycqrs/graph/badge.svg?token=7GU2vKU1sT)](https://codecov.io/gh/gordon-hung/ghlearning-easycqrs)
 
-### 核心架構層級
+**English** | [繁體中文](README.zh-TW.md)
 
-**應用層（Application Layer）**
-- 實作 Command 和 Query 處理器
-- 包含業務邏輯和驗證規則
-- 使用依賴注入管理外部服務
+## CQRS overview
 
-**基礎設施層（Infrastructure Layer）**
-- 資料存取實作 [1](#1-0) 
-- Entity Framework Core 整合
-- 資料庫操作封裝
+This project applies the **CQRS** pattern to separate read operations (queries) from write operations (commands), giving a clear division of responsibilities and better maintainability.
 
-**API 層（WebApi Layer）**
-- RESTful API 端點 [2](#1-1) 
-- 請求/回應模型轉換
-- HTTP 路由配置
+CQRS is implemented **without MediatR**: the application layer defines its own `ICommand` / `IQuery` abstractions and handlers. Handlers are registered with **Scrutor** assembly scanning, and cross-cutting concerns are added as **decorators** (`LoggingDecorator`, `TracingCommandHandler`, `TracingQueryHandler`).
 
-## Command 操作實作
+## Architecture layers
 
-### 用戶密碼更新範例
-Command Handler 實作展示了典型的寫入操作模式： [3](#1-2) 
+**Application layer** (`GHLearning.EasyCQRS.Application`)
+- Command and query handlers
+- Business logic and validation rules
+- Logging and tracing decorators; dependency injection for external services
 
-處理流程包括：
-1. 用戶驗證 [4](#1-3) 
-2. 密碼雜湊處理 [5](#1-4) 
-3. 資料庫更新 [6](#1-5) 
+**Core layer** (`GHLearning.EasyCQRS.Core`)
+- `IUserRepository`, `UserInfo`, `UserStatus` and parameter models
 
-### 資料存取層實作
-Repository 模式提供資料操作抽象： [7](#1-6) 
+**Infrastructure layer** (`GHLearning.EasyCQRS.Infrastructure`)
+- Data access with Entity Framework Core and the **MongoDB** provider (`EasyDbContext`)
+- Repository implementation and correlation ID provider
 
-## API 端點設計
+**Web API layer** (`GHLearning.EasyCQRS.WebApi`)
+- RESTful endpoints
+- Request/response model mapping and HTTP routing
 
-控制器採用依賴注入方式整合 Command/Query 處理器： [8](#1-7) 
+## Commands and queries
 
-## DevOps 與 CI/CD
+| Use case | Type | Endpoint |
+|---|---|---|
+| `Users/Create` | Command | `POST /api/Users` |
+| `Users/GetByUsername` | Query | `GET /api/Users/{username}` |
+| `Users/UpdateByPassword` | Command | `PATCH /api/Users/{username}/Password` |
+| `Users/UpdateByStatusDelete` | Command | `DELETE /api/Users/{username}` |
 
-專案包含完整的持續整合流程： [9](#1-8) 
+### Example: updating a user's password
 
-自動化流程包括：
-- 程式碼覆蓋率報告
-- 單元測試執行
-- 品質檢查
+`UpdateUserByPasswordCommandHandler` shows the typical write flow:
 
-## 架構優勢
+1. Validate the user
+2. Hash the password (BCrypt)
+3. Update the database through `IUserRepository`
 
-1. **職責分離**：Command 和 Query 各自獨立，便於維護
-2. **可測試性**：依賴注入和介面抽象提升測試覆蓋率
-3. **擴展性**：模組化設計支援功能擴展
-4. **可觀測性**：整合 CI/CD 流程確保程式碼品質
+## Tech stack
 
-## Notes
+- .NET 11 / ASP.NET Core Web API, Scalar API reference (`/scalar/v1`)
+- EF Core + MongoDB (`MongoDB.EntityFrameworkCore`), BCrypt, FluentValidation, Scrutor
+- OpenTelemetry, Serilog (Seq), Sentry
+- xUnit + NSubstitute; CI with code coverage (Codecov) and JUnit test reports
 
-這個專案是一個完整的 CQRS 學習範例，展示了從 API 層到資料存取層的完整實作。所有程式碼都遵循 .NET 最佳實務，使用 Entity Framework Core 作為 ORM，並整合了現代化的 DevOps 流程。
+## Getting started
 
-Wiki pages you might want to explore:
-- [Command Operations (gordon-hung/GHLearning-EasyCQRS)](/wiki/gordon-hung/GHLearning-EasyCQRS#4.1)
-- [DevOps & CI/CD (gordon-hung/GHLearning-EasyCQRS)](/wiki/gordon-hung/GHLearning-EasyCQRS#7)
+Prerequisites: [.NET 11 SDK](https://dotnet.microsoft.com/download) and MongoDB (see `ConnectionStrings:MongoDb` in `appsettings.json`).
+
+```bash
+docker run -d --name mongo -p 27017:27017 -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=1qaz2wsx mongo
+dotnet restore
+dotnet build
+dotnet test
+dotnet run --project src/GHLearning.EasyCQRS.WebApi
+```
+
+## Benefits
+
+1. **Separation of concerns** - commands and queries evolve independently.
+2. **Testability** - dependency injection and interfaces make handlers easy to test.
+3. **Extensibility** - modular design makes new features easy to add.
+4. **Observability** - decorators add logging and tracing to every handler; CI keeps code quality in check.
+
+## For AI agents
+
+See [AGENTS.md](AGENTS.md) for repository conventions and commands.
