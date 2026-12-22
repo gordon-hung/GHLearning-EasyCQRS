@@ -17,7 +17,7 @@ internal class CreateUserCommandHandler(
 	public async Task<CreateUserResponse> Handle(CreateUserCommand command, CancellationToken cancellationToken)
 	{
 		var username = command.Username.ToLower().Trim();
-		if (await userRepository.ExistsAsync(username, cancellationToken).ConfigureAwait(false))
+		if (await userRepository.ExistsByUsernameAsync(username, cancellationToken).ConfigureAwait(false))
 		{
 			throw new InvalidOperationException($"Username '{username}' already exists.");
 		}

@@ -53,6 +53,20 @@ public sealed class UsersApiTests : IDisposable
 		Assert.NotNull(user.RegisteredAt);
 	}
 
+	[Theory]
+	[InlineData("someone")]
+	[InlineData(" SomeOne ")]
+	public async Task DuplicateUsername_IsRejected(string username)
+	{
+		var created = await CreateAsync("someone");
+
+		using var response = await _client.PostAsJsonAsync("/api/users", new CreateUserRequest(username, "other password"));
+
+		Assert.False(response.IsSuccessStatusCode);
+		Assert.Contains("Username 'someone' already exists.", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+		Assert.Equal(created.Code, (await GetAsync("someone"))!.Code);
+	}
+
 	[Fact]
 	public async Task DeletedUser_ChangesStatus()
 	{

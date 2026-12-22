@@ -81,4 +81,65 @@ public class CreateUserCommandHandlerTest
 				parameter: Arg.Is<UpdateByRegisterParameter>(p => p.Code == code),
 				cancellationToken: Arg.Any<CancellationToken>());
 	}
+
+	[Theory]
+	[InlineData("username")]
+	[InlineData(" UserName ")]
+	public async Task Handle_UsernameAlreadyExists_ThrowsAndCreatesNothing(string username)
+	{
+		// Arrange
+		var fakeUserRepository = Substitute.For<IUserRepository>();
+		_ = fakeUserRepository
+			.ExistsByUsernameAsync("username", Arg.Any<CancellationToken>())
+			.Returns(true);
+
+		var sut = new CreateUserCommandHandler(
+			logger: NullLogger<CreateUserCommandHandler>.Instance,
+			timeProvider: TimeProvider.System,
+			userCodeGenerator: Substitute.For<IUserCodeGenerator>(),
+			passwordHasher: Substitute.For<IPasswordHasher>(),
+			userRepository: fakeUserRepository);
+
+		// Act
+		var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => sut.Handle(new CreateUserCommand(username, "password"), CancellationToken.None));
+
+		// Assert
+		Assert.Equal("Username 'username' already exists.", exception.Message);
+		await fakeUserRepository
+			.DidNotReceiveWithAnyArgs()
+			.CreateAsync(default!, default);
+	}
+
+	[Fact]
+	public async Task Handle_CodeAlreadyExists_ThrowsAndCreatesNothing()
+	{
+		// Arrange
+		var fakeUserCodeGenerator = Substitute.For<IUserCodeGenerator>();
+		_ = fakeUserCodeGenerator
+			.NewCodeAsync(Arg.Any<CancellationToken>())
+			.Returns("code");
+
+		var fakeUserRepository = Substitute.For<IUserRepository>();
+		_ = fakeUserRepository
+			.ExistsAsync("code", Arg.Any<CancellationToken>())
+			.Returns(true);
+
+		var sut = new CreateUserCommandHandler(
+			logger: NullLogger<CreateUserCommandHandler>.Instance,
+			timeProvider: TimeProvider.System,
+			userCodeGenerator: fakeUserCodeGenerator,
+			passwordHasher: Substitute.For<IPasswordHasher>(),
+			userRepository: fakeUserRepository);
+
+		// Act
+		var exception = await Assert.ThrowsAsync<InvalidOperationException>(
+			() => sut.Handle(new CreateUserCommand("username", "password"), CancellationToken.None));
+
+		// Assert
+		Assert.Equal("User code 'code' already exists.", exception.Message);
+		await fakeUserRepository
+			.DidNotReceiveWithAnyArgs()
+			.CreateAsync(default!, default);
+	}
 }
