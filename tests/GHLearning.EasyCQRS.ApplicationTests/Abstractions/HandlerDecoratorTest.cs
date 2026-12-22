@@ -41,10 +41,24 @@ public class HandlerDecoratorTest
 
 	private void SetupFailures()
 	{
-		// Thrown before a task exists, which is the case the tracing handlers record on the span.
+		// Thrown before a task exists.
 		_commandHandler.Handle(Arg.Any<Command>(), Arg.Any<CancellationToken>()).Throws(new InvalidOperationException("command"));
 		_responseHandler.Handle(Arg.Any<ResponseCommand>(), Arg.Any<CancellationToken>()).Throws(new InvalidOperationException("response"));
 		_queryHandler.Handle(Arg.Any<Query>(), Arg.Any<CancellationToken>()).Throws(new InvalidOperationException("query"));
+	}
+
+	private void SetupAsyncFailures()
+	{
+		// Reported through the task, the way an async handler fails after its first await.
+		_commandHandler.Handle(Arg.Any<Command>(), Arg.Any<CancellationToken>()).Returns(async _ => await FailAsync("command").ConfigureAwait(false));
+		_responseHandler.Handle(Arg.Any<ResponseCommand>(), Arg.Any<CancellationToken>()).Returns(_ => FailAsync("response"));
+		_queryHandler.Handle(Arg.Any<Query>(), Arg.Any<CancellationToken>()).Returns(_ => FailAsync("query"));
+	}
+
+	private static async Task<string> FailAsync(string message)
+	{
+		await Task.Yield();
+		throw new InvalidOperationException(message);
 	}
 
 	[Fact]
@@ -89,10 +103,20 @@ public class HandlerDecoratorTest
 		Assert.Equal(nameof(Query), activities[2].GetTagItem("TQuery"));
 	}
 
-	[Fact]
-	public async Task Tracing_RecordsTheErrorAndRethrows()
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Tracing_RecordsTheErrorAndRethrows(bool asynchronous)
 	{
-		SetupFailures();
+		if (asynchronous)
+		{
+			SetupAsyncFailures();
+		}
+		else
+		{
+			SetupFailures();
+		}
+
 		var activities = await CaptureAsync(async () =>
 		{
 			await Assert.ThrowsAsync<InvalidOperationException>(() => TracingCommand.Handle(new Command(), CancellationToken.None)).ConfigureAwait(true);
@@ -101,15 +125,37 @@ public class HandlerDecoratorTest
 		});
 
 		Assert.Equal(3, activities.Count);
-		Assert.All(activities, activity => Assert.Contains(activity.Events, x => x.Name == "exception"));
+		Assert.All(activities, activity =>
+		{
+			Assert.Contains(activity.Events, x => x.Name == "exception");
+			Assert.Equal(ActivityStatusCode.Error, activity.Status);
+		});
+	}
+
+	[Fact]
+	public async Task Tracing_KeepsTheSpanOpenUntilTheInnerHandlerCompletes()
+	{
+		var pending = new TaskCompletionSource();
+		_commandHandler.Handle(Arg.Any<Command>(), Arg.Any<CancellationToken>()).Returns(pending.Task);
+		var activities = new List<Activity>();
+
+		await CaptureAsync(async () =>
+		{
+			var handling = TracingCommand.Handle(new Command(), CancellationToken.None);
+			Assert.Empty(activities);
+			pending.SetResult();
+			await handling.ConfigureAwait(true);
+		}, activities);
+
+		Assert.Single(activities);
 	}
 
 	/// <summary>
 	/// Collects the spans started by this test only, so tests running in parallel do not mix.
 	/// </summary>
-	private static async Task<List<Activity>> CaptureAsync(Func<Task> action)
+	private static async Task<List<Activity>> CaptureAsync(Func<Task> action, List<Activity>? activities = null)
 	{
-		var activities = new List<Activity>();
+		activities ??= [];
 		using var root = new Activity(nameof(HandlerDecoratorTest)).SetIdFormat(ActivityIdFormat.W3C).Start();
 		using var listener = new ActivityListener
 		{

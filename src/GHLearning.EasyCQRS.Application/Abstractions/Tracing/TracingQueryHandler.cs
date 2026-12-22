@@ -20,14 +20,14 @@ internal sealed class TracingQueryHandler<TQuery, TResponse> : IQueryHandler<TQu
 			typeof(TracingQueryHandler<TQuery, TResponse>).Assembly.GetName().Version?.ToString() ?? "1.0.0.0");
 	}
 
-	public Task<TResponse> Handle(TQuery query, CancellationToken cancellationToken)
+	public async Task<TResponse> Handle(TQuery query, CancellationToken cancellationToken)
 	{
 		using var span = _tracer.StartActiveSpan(typeof(TQuery).Name);
 		try
 		{
 			span.SetAttribute("TQuery", typeof(TQuery).Name);
 			span.SetAttribute("TResponse", typeof(TResponse).Name);
-			return _inner.Handle(query, cancellationToken);
+			return await _inner.Handle(query, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception ex)
 		{

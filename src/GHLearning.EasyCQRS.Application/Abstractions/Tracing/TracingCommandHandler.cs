@@ -20,14 +20,14 @@ internal sealed class TracingCommandHandler<TCommand, TResponse> : ICommandHandl
 			typeof(TracingCommandHandler<TCommand, TResponse>).Assembly.GetName().Version?.ToString() ?? "1.0.0.0");
 	}
 
-	public Task<TResponse> Handle(TCommand command, CancellationToken cancellationToken)
+	public async Task<TResponse> Handle(TCommand command, CancellationToken cancellationToken)
 	{
 		using var span = _tracer.StartActiveSpan(typeof(TCommand).Name);
 		try
 		{
 			span.SetAttribute("TCommand", typeof(TCommand).Name);
 			span.SetAttribute("TResponse", typeof(TResponse).Name);
-			return _inner.Handle(command, cancellationToken);
+			return await _inner.Handle(command, cancellationToken).ConfigureAwait(false);
 		}
 		catch (Exception ex)
 		{
