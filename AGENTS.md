@@ -27,6 +27,7 @@ The README explains what this sample demonstrates, how it is organised and how t
   - `src/GHLearning.EasyCQRS.WebApi/GHLearning.EasyCQRS.WebApi.csproj` (web)
   - `tests/GHLearning.EasyCQRS.ApplicationTests/GHLearning.EasyCQRS.ApplicationTests.csproj` (tests)
   - `tests/GHLearning.EasyCQRS.InfrastructureTests/GHLearning.EasyCQRS.InfrastructureTests.csproj` (tests)
+  - `tests/GHLearning.EasyCQRS.WebApiTests/GHLearning.EasyCQRS.WebApiTests.csproj` (tests)
 
 ## Build and test
 
@@ -35,6 +36,8 @@ dotnet restore
 dotnet build
 dotnet test
 ```
+
+Tests must stay isolated: never connect to a real MongoDB server, OpenTelemetry collector or any other external service. Replace clients with substitutes or in-memory implementations, and start the app through `IsolatedAppFactory`. Keep line coverage at 80% or above, and make sure `dotnet build` succeeds without new warnings.
 
 CI runs on GitHub Actions: `.github/workflows/codecov.yml`, `.github/workflows/dotnet.yml`. Keep the `dotnet-version` in every workflow in line with the target framework.
 
