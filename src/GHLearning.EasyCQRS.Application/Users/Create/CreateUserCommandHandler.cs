@@ -39,13 +39,6 @@ internal class CreateUserCommandHandler(
 				cancellationToken: cancellationToken)
 				.ConfigureAwait(false);
 
-			await userRepository.UpdateByRegisterAsync(
-				parameter: new UpdateByRegisterParameter(
-					Code: code,
-					OperationAt: timeProvider.GetUtcNow()),
-				cancellationToken: cancellationToken)
-				.ConfigureAwait(false);
-
 			return new CreateUserResponse(code);
 		}
 		catch (Exception ex)

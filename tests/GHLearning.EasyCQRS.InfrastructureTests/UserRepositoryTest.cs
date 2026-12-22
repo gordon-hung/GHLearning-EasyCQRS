@@ -41,8 +41,8 @@ public class UserRepositoryTest
 		Assert.Equal(parameter.Username.ToLower(), actual.Username);
 		Assert.NotNull(actual.CreatedAt);
 		Assert.NotNull(actual.UpdatedAt);
-		Assert.Equal(UserStatus.Register, actual.Status);
-		Assert.Null(actual.RegisteredAt);
+		Assert.Equal(UserStatus.Active, actual.Status);
+		Assert.Equal(parameter.OperationAt.UtcDateTime, actual.RegisteredAt);
 		Assert.Null(actual.DeletedAt);
 	}
 
@@ -262,45 +262,6 @@ public class UserRepositoryTest
 
 		Assert.NotNull(actual);
 		Assert.Equal(updateParameter.Password, actual.Password);
-	}
-
-	[Fact]
-	public async Task UpdateByRegisterAsync()
-	{
-		var options = new DbContextOptionsBuilder<EasyDbContext>()
-			.UseInMemoryDatabase(databaseName: $"dbo.{nameof(UpdateByRegisterAsync)}")
-			.ConfigureWarnings(x => x.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-			.Options;
-		var context = new EasyDbContext(options);
-		_ = context.Database.EnsureDeleted();
-		_ = context.Database.EnsureCreated();
-
-		var user = new UserEntity
-		{
-			Code = "code",
-			Username = "username",
-			Password = "password",
-			Status = UserStatus.Register,
-			CreatedAt = DateTimeOffset.UtcNow.UtcDateTime,
-			UpdatedAt = DateTimeOffset.UtcNow.UtcDateTime,
-			RegisteredAt = null,
-			DeletedAt = null
-		};
-		_ = await context.Users.AddAsync(user);
-		_ = await context.SaveChangesAsync();
-
-		var sut = new UserRepository(context);
-		using var tokenSource = new CancellationTokenSource();
-		var updateParameter = new UpdateByRegisterParameter(
-			Code: user.Code,
-			OperationAt: DateTimeOffset.UtcNow);
-		await sut.UpdateByRegisterAsync(updateParameter, tokenSource.Token);
-		var actual = await sut.GetByCodeAsync(user.Code, tokenSource.Token);
-
-		Assert.NotNull(actual);
-		Assert.Equal(UserStatus.Active, actual.Status);
-		Assert.NotNull(actual.RegisteredAt);
-		Assert.Null(actual.DeletedAt);
 	}
 
 	[Fact]

@@ -76,11 +76,10 @@ public class CreateUserCommandHandlerTest
 					p.OperationAt == operationAt.UtcDateTime),
 				cancellationToken: Arg.Any<CancellationToken>());
 
-		_ = fakeUserRepository
-			.Received(1)
-			.UpdateByRegisterAsync(
-				parameter: Arg.Is<UpdateByRegisterParameter>(p => p.Code == code),
-				cancellationToken: Arg.Any<CancellationToken>());
+		// One write only: a failure in between must not leave a half registered user that takes the username.
+		Assert.Equal(
+			[nameof(IUserRepository.ExistsByUsernameAsync), nameof(IUserRepository.ExistsAsync), nameof(IUserRepository.CreateAsync)],
+			fakeUserRepository.ReceivedCalls().Select(x => x.GetMethodInfo().Name));
 	}
 
 	[Theory]

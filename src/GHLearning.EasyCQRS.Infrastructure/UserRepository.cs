@@ -17,10 +17,10 @@ internal class UserRepository(
 			Code = parameter.Code,
 			Username = parameter.Username.ToLower(),
 			Password = parameter.Password,
-			Status = UserStatus.Register,
+			Status = UserStatus.Active,
 			CreatedAt = parameter.OperationAt.UtcDateTime,
 			UpdatedAt = parameter.OperationAt.UtcDateTime,
-			RegisteredAt = null,
+			RegisteredAt = parameter.OperationAt.UtcDateTime,
 			DeletedAt = null
 		};
 
@@ -104,20 +104,6 @@ internal class UserRepository(
 			?? throw new InvalidOperationException($"User with code {parameter.Code} not found.");
 
 		entity.Password = parameter.Password;
-		entity.UpdatedAt = parameter.OperationAt.UtcDateTime;
-
-		context.Users.Update(entity);
-
-		await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-	}
-
-	public async Task UpdateByRegisterAsync(UpdateByRegisterParameter parameter, CancellationToken cancellationToken = default)
-	{
-		var entity = await context.Users.FirstOrDefaultAsync(u => u.Code == parameter.Code, cancellationToken).ConfigureAwait(false)
-			?? throw new InvalidOperationException($"User with code {parameter.Code} not found.");
-
-		entity.Status = UserStatus.Active;
-		entity.RegisteredAt = parameter.OperationAt.UtcDateTime;
 		entity.UpdatedAt = parameter.OperationAt.UtcDateTime;
 
 		context.Users.Update(entity);
