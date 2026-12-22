@@ -3,6 +3,7 @@ using GHLearning.EasyCQRS.Application.Users.Create;
 using GHLearning.EasyCQRS.Application.Users.GetByUsername;
 using GHLearning.EasyCQRS.Application.Users.UpdateByPassword;
 using GHLearning.EasyCQRS.Application.Users.UpdateByStatusDelete;
+using GHLearning.EasyCQRS.Core.Users;
 using GHLearning.EasyCQRS.WebApi.Models.Users;
 using Microsoft.AspNetCore.Mvc;
 
@@ -13,7 +14,9 @@ namespace GHLearning.EasyCQRS.WebApi.Controllers;
 public class UsersController : ControllerBase
 {
 	[HttpPost]
-	public Task<CreateUserViewModel> CreateUserAsync(
+	[ProducesResponseType<CreateUserViewModel>(StatusCodes.Status200OK)]
+	[ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+	public async Task<ActionResult<CreateUserViewModel>> CreateUserAsync(
 		[FromServices] ICommandHandler<CreateUserCommand, CreateUserResponse> command,
 		[FromBody] CreateUserRequest request)
 	{
@@ -22,12 +25,21 @@ public class UsersController : ControllerBase
 			throw new ArgumentNullException(nameof(request), "Request cannot be null.");
 		}
 
-		return command.Handle(
-			command: new CreateUserCommand(
-			Username: request.Username,
-			Password: request.Password),
-			cancellationToken: HttpContext.RequestAborted)
-			.ContinueWith(task => new CreateUserViewModel(task.Result.Code), HttpContext.RequestAborted);
+		try
+		{
+			var user = await command.Handle(
+				command: new CreateUserCommand(
+					Username: request.Username,
+					Password: request.Password),
+				cancellationToken: HttpContext.RequestAborted)
+				.ConfigureAwait(false);
+
+			return new CreateUserViewModel(user.Code);
+		}
+		catch (DuplicateUsernameException ex)
+		{
+			return Problem(detail: ex.Message, statusCode: StatusCodes.Status409Conflict);
+		}
 	}
 
 	[HttpGet("{username}")]

@@ -37,6 +37,12 @@ CQRS **不使用 MediatR** 實作：應用層自行定義 `ICommand` / `IQuery` 
 | `Users/UpdateByPassword` | Command | `PATCH /api/Users/{username}/Password` |
 | `Users/UpdateByStatusDelete` | Command | `DELETE /api/Users/{username}` |
 
+### 帳號名稱
+
+- 建立使用者時，帳號名稱已被使用會回傳 **409 Conflict**。
+- 刪除只會標記使用者，因此刪除過的帳號名稱可以重新註冊。
+- `username` 上有一個排除已刪除使用者的唯一索引（`ux_users_username_not_deleted`），同時送出的重複帳號也會被擋下。索引在應用程式啟動時建立；如果集合中已有重複的帳號名稱，索引會建立失敗，此時會記錄錯誤且應用程式繼續執行，請清理重複資料後重新啟動。
+
 ### 範例：更新使用者密碼
 
 `UpdateUserByPasswordCommandHandler` 展示典型的寫入流程：

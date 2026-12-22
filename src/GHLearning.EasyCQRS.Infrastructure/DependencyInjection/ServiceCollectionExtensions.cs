@@ -24,7 +24,8 @@ public static class ServiceCollectionExtensions
 		Action<IServiceProvider, DbContextOptionsBuilder> dbContextOptions)
 		where TContext : DbContext
 		=> services.AddDbContext<TContext>(dbContextOptions)
-		.AddTransient<IUserRepository, UserRepository>();
+		.AddTransient<IUserRepository, UserRepository>()
+		.AddHostedService<DatabaseInitializer>();
 
 	private static IServiceCollection AddServicesInfrastructure(this IServiceCollection services)
 	=> services

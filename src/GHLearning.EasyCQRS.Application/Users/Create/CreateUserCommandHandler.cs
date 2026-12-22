@@ -1,5 +1,4 @@
-﻿using System.Transactions;
-using GHLearning.EasyCQRS.Application.Abstractions.Messaging;
+﻿using GHLearning.EasyCQRS.Application.Abstractions.Messaging;
 using GHLearning.EasyCQRS.Core.Users;
 using GHLearning.EasyCQRS.Core.Users.Models;
 using GHLearning.EasyCQRS.SharedKernel;
@@ -19,7 +18,7 @@ internal class CreateUserCommandHandler(
 		var username = command.Username.ToLower().Trim();
 		if (await userRepository.ExistsByUsernameAsync(username, cancellationToken).ConfigureAwait(false))
 		{
-			throw new InvalidOperationException($"Username '{username}' already exists.");
+			throw new DuplicateUsernameException(username);
 		}
 		var code = await userCodeGenerator.NewCodeAsync(cancellationToken).ConfigureAwait(false);
 		if (await userRepository.ExistsAsync(code, cancellationToken).ConfigureAwait(false))
@@ -29,7 +28,6 @@ internal class CreateUserCommandHandler(
 		var password = passwordHasher.HashPassword(command.Password);
 
 		var operationAt = timeProvider.GetUtcNow().UtcDateTime;
-		using var scope = new TransactionScope(TransactionScopeOption.Required, new TransactionOptions { IsolationLevel = IsolationLevel.ReadCommitted }, TransactionScopeAsyncFlowOption.Enabled);
 		try
 		{
 			await userRepository.CreateAsync(
@@ -47,8 +45,6 @@ internal class CreateUserCommandHandler(
 					OperationAt: timeProvider.GetUtcNow()),
 				cancellationToken: cancellationToken)
 				.ConfigureAwait(false);
-
-			scope.Complete();
 
 			return new CreateUserResponse(code);
 		}

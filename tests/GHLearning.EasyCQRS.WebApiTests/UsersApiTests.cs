@@ -62,7 +62,7 @@ public sealed class UsersApiTests : IDisposable
 
 		using var response = await _client.PostAsJsonAsync("/api/users", new CreateUserRequest(username, "other password"));
 
-		Assert.False(response.IsSuccessStatusCode);
+		Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
 		Assert.Contains("Username 'someone' already exists.", await response.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 		Assert.Equal(created.Code, (await GetAsync("someone"))!.Code);
 	}
@@ -78,6 +78,21 @@ public sealed class UsersApiTests : IDisposable
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 		var after = await GetAsync("someone");
 		Assert.True(after is null || after.Status != before);
+	}
+
+	[Fact]
+	public async Task DeletedUsername_CanBeRegisteredAgain()
+	{
+		var first = await CreateAsync("someone");
+		using var deleted = await _client.DeleteAsync("/api/users/someone");
+		Assert.Equal(HttpStatusCode.OK, deleted.StatusCode);
+
+		var second = await CreateAsync("someone");
+
+		Assert.NotEqual(first.Code, second.Code);
+		var user = await GetAsync("someone");
+		Assert.Equal(second.Code, user!.Code);
+		Assert.Equal(UserStatus.Active, user.Status);
 	}
 
 	[Fact]

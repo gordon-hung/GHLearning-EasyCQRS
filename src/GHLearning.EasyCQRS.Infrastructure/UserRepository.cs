@@ -3,6 +3,7 @@ using GHLearning.EasyCQRS.Core.Users.Models;
 using GHLearning.EasyCQRS.Infrastructure.Entities;
 using GHLearning.EasyCQRS.Infrastructure.Entities.Models;
 using Microsoft.EntityFrameworkCore;
+using MongoDB.Driver;
 
 namespace GHLearning.EasyCQRS.Infrastructure;
 
@@ -24,7 +25,14 @@ internal class UserRepository(
 		};
 
 		await context.Users.AddAsync(entity, cancellationToken).ConfigureAwait(false);
-		await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		try
+		{
+			await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (Exception ex) when (IsDuplicateUsername(ex))
+		{
+			throw new DuplicateUsernameException(entity.Username, ex);
+		}
 	}
 
 	public async Task DeleteAsync(DeleteParameter parameter, CancellationToken cancellationToken = default)
@@ -44,7 +52,7 @@ internal class UserRepository(
 		=> context.Users.AnyAsync(u => u.Code == code, cancellationToken);
 
 	public Task<bool> ExistsByUsernameAsync(string username, CancellationToken cancellationToken = default)
-		=> context.Users.AnyAsync(u => u.Username == username.ToLower(), cancellationToken);
+		=> context.Users.AnyAsync(u => u.Username == username.ToLower() && u.DeletedAt == null, cancellationToken);
 
 	public async Task<UserInfo?> GetByCodeAsync(string code, CancellationToken cancellationToken = default)
 	{
@@ -67,9 +75,15 @@ internal class UserRepository(
 
 	public async Task<UserInfo?> GetByUsernameAsync(string username, CancellationToken cancellationToken = default)
 	{
+		// A deleted username can be registered again, so the current user goes before the deleted ones.
 		var user = await context.Users
-		.FirstOrDefaultAsync(u => u.Username == username.ToLower(), cancellationToken)
-		.ConfigureAwait(false);
+			.FirstOrDefaultAsync(u => u.Username == username.ToLower() && u.DeletedAt == null, cancellationToken)
+			.ConfigureAwait(false)
+			?? await context.Users
+			.Where(u => u.Username == username.ToLower())
+			.OrderByDescending(u => u.DeletedAt)
+			.FirstOrDefaultAsync(cancellationToken)
+			.ConfigureAwait(false);
 
 		return user is null
 			? null
@@ -123,4 +137,11 @@ internal class UserRepository(
 
 		await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 	}
+
+	private static bool IsDuplicateUsername(Exception? exception)
+		=> exception is not null &&
+		((exception is MongoBulkWriteException bulkWriteException && bulkWriteException.WriteErrors.Any(error =>
+			error.Category == ServerErrorCategory.DuplicateKey &&
+			error.Message.Contains(EasyDbContext.UniqueUsernameIndexName, StringComparison.Ordinal))) ||
+		IsDuplicateUsername(exception.InnerException));
 }

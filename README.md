@@ -37,6 +37,12 @@ CQRS is implemented **without MediatR**: the application layer defines its own `
 | `Users/UpdateByPassword` | Command | `PATCH /api/Users/{username}/Password` |
 | `Users/UpdateByStatusDelete` | Command | `DELETE /api/Users/{username}` |
 
+### Usernames
+
+- Creating a user whose username is already taken returns **409 Conflict**.
+- Deleting only marks the user, so a deleted username can be registered again.
+- A unique index on `username` that leaves out deleted users (`ux_users_username_not_deleted`) also blocks duplicates sent at the same time. It is created when the application starts. If the collection already contains duplicate usernames the index cannot be created: an error is logged and the application keeps running, so clean up the duplicates and restart.
+
 ### Example: updating a user's password
 
 `UpdateUserByPasswordCommandHandler` shows the typical write flow:
