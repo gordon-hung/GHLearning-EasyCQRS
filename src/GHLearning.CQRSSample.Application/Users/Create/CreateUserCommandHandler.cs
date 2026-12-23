@@ -1,0 +1,50 @@
+﻿using GHLearning.CQRSSample.Application.Abstractions.Messaging;
+using GHLearning.CQRSSample.Core.Users;
+using GHLearning.CQRSSample.Core.Users.Models;
+using GHLearning.CQRSSample.SharedKernel;
+using Microsoft.Extensions.Logging;
+
+namespace GHLearning.CQRSSample.Application.Users.Create;
+
+internal class CreateUserCommandHandler(
+	ILogger<CreateUserCommandHandler> logger,
+	TimeProvider timeProvider,
+	IUserCodeGenerator userCodeGenerator,
+	IPasswordHasher passwordHasher,
+	IUserRepository userRepository) : ICommandHandler<CreateUserCommand, CreateUserResponse>
+{
+	public async Task<CreateUserResponse> Handle(CreateUserCommand command, CancellationToken cancellationToken)
+	{
+		var username = command.Username.ToLower().Trim();
+		if (await userRepository.ExistsByUsernameAsync(username, cancellationToken).ConfigureAwait(false))
+		{
+			throw new DuplicateUsernameException(username);
+		}
+		var code = await userCodeGenerator.NewCodeAsync(cancellationToken).ConfigureAwait(false);
+		if (await userRepository.ExistsAsync(code, cancellationToken).ConfigureAwait(false))
+		{
+			throw new InvalidOperationException($"User code '{code}' already exists.");
+		}
+		var password = passwordHasher.HashPassword(command.Password);
+
+		var operationAt = timeProvider.GetUtcNow().UtcDateTime;
+		try
+		{
+			await userRepository.CreateAsync(
+				parameter: new CreatedParameter(
+					Code: code,
+					Username: username,
+					Password: password,
+					OperationAt: operationAt),
+				cancellationToken: cancellationToken)
+				.ConfigureAwait(false);
+
+			return new CreateUserResponse(code);
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex, "Failed to create user with username '{Username}' and code '{Code}'.", username, code);
+			throw;
+		}
+	}
+}

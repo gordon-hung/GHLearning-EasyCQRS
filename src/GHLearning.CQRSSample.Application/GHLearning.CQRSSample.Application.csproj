@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <None Include="Users\Create\CreateUserCommand.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="FluentValidation" Version="12.2.0" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" Version="1.22.0" />
+    <PackageReference Include="Scrutor" Version="7.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GHLearning.CQRSSample.Core\GHLearning.CQRSSample.Core.csproj" />
+    <ProjectReference Include="..\GHLearning.CQRSSample.SharedKernel\GHLearning.CQRSSample.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

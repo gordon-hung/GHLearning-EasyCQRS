@@ -1,0 +1,15 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <PackageReference Include="BCrypt.Net-Next" Version="4.2.0" />
+    <PackageReference Include="CorrelationId" Version="3.0.1" />
+    <PackageReference Include="MongoDB.EntityFrameworkCore" Version="11.0.0" />
+    <PackageReference Include="SequentialGuid" Version="7.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GHLearning.CQRSSample.Core\GHLearning.CQRSSample.Core.csproj" />
+    <ProjectReference Include="..\GHLearning.CQRSSample.SharedKernel\GHLearning.CQRSSample.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

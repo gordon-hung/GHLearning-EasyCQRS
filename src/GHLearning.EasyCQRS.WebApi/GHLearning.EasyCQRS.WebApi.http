@@ -1,6 +1,0 @@
-@GHLearning.EasyCQRS.WebApi_HostAddress = http://localhost:5243
-
-GET {{GHLearning.EasyCQRS.WebApi_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###

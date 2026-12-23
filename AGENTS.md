@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Instructions for AI coding agents (Codex, Claude Code, GitHub Copilot, Cursor and similar tools) working in **ghlearning-easycqrs**.
+Instructions for AI coding agents (Codex, Claude Code, GitHub Copilot, Cursor and similar tools) working in **ghlearning-cqrs-sample**.
 
 ## Read the README first
 
@@ -15,19 +15,19 @@ The README explains what this sample demonstrates, how it is organised and how t
 
 ## Repository facts
 
-- GitHub: `gordon-hung/ghlearning-easycqrs`
-- Solution: `GHLearning.EasyCQRS.sln`
+- GitHub: `gordon-hung/ghlearning-cqrs-sample`
+- Solution: `GHLearning.CQRSSample.sln`
 - Target framework: .NET 11 (`net11.0`), defined once in `Directory.Build.props` together with `ImplicitUsings` and `Nullable`. Do not add `<TargetFramework>` to individual project files.
 - Root namespace: `GHLearning.*`. Keep namespaces aligned with project and folder names.
 - Projects:
-  - `src/GHLearning.EasyCQRS.Application/GHLearning.EasyCQRS.Application.csproj` (library/app)
-  - `src/GHLearning.EasyCQRS.Core/GHLearning.EasyCQRS.Core.csproj` (library/app)
-  - `src/GHLearning.EasyCQRS.Infrastructure/GHLearning.EasyCQRS.Infrastructure.csproj` (library/app)
-  - `src/GHLearning.EasyCQRS.SharedKernel/GHLearning.EasyCQRS.SharedKernel.csproj` (library/app)
-  - `src/GHLearning.EasyCQRS.WebApi/GHLearning.EasyCQRS.WebApi.csproj` (web)
-  - `tests/GHLearning.EasyCQRS.ApplicationTests/GHLearning.EasyCQRS.ApplicationTests.csproj` (tests)
-  - `tests/GHLearning.EasyCQRS.InfrastructureTests/GHLearning.EasyCQRS.InfrastructureTests.csproj` (tests)
-  - `tests/GHLearning.EasyCQRS.WebApiTests/GHLearning.EasyCQRS.WebApiTests.csproj` (tests)
+  - `src/GHLearning.CQRSSample.Application/GHLearning.CQRSSample.Application.csproj` (library/app)
+  - `src/GHLearning.CQRSSample.Core/GHLearning.CQRSSample.Core.csproj` (library/app)
+  - `src/GHLearning.CQRSSample.Infrastructure/GHLearning.CQRSSample.Infrastructure.csproj` (library/app)
+  - `src/GHLearning.CQRSSample.SharedKernel/GHLearning.CQRSSample.SharedKernel.csproj` (library/app)
+  - `src/GHLearning.CQRSSample.WebApi/GHLearning.CQRSSample.WebApi.csproj` (web)
+  - `tests/GHLearning.CQRSSample.ApplicationTests/GHLearning.CQRSSample.ApplicationTests.csproj` (tests)
+  - `tests/GHLearning.CQRSSample.InfrastructureTests/GHLearning.CQRSSample.InfrastructureTests.csproj` (tests)
+  - `tests/GHLearning.CQRSSample.WebApiTests/GHLearning.CQRSSample.WebApiTests.csproj` (tests)
 
 ## Build and test
 
